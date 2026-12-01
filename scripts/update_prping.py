@@ -12,12 +12,12 @@ SOURCE = "牧養主的羊"
 INDEX = pathlib.Path("data/bible-posts.json")
 REPORT = pathlib.Path("data/prping-index-status.json")
 
-def get_page(start, limit=100):
+def get_page(start, limit=100, *, base=None):
     query = urllib.parse.urlencode({
         "alt": "json", "start-index": start, "max-results": limit,
         "orderby": "published"
     })
-    url = BASE + "/feeds/posts/summary?" + query
+    url = (base or BASE) + "/feeds/posts/summary?" + query
     req = urllib.request.Request(url, headers={"User-Agent": "Bible reflections metadata index/1.0"})
     for attempt in range(4):
         try:
@@ -28,14 +28,14 @@ def get_page(start, limit=100):
                 raise
             time.sleep(2 ** attempt)
 
-def extract(feed):
+def extract(feed, *, base=None, source=None):
     result = []
     for entry in feed.get("entry", []):
         link = next((x.get("href") for x in entry.get("link", []) if x.get("rel") == "alternate"), None)
-        if not link or not link.startswith(BASE + "/"):
+        if not link or not link.startswith((base or BASE) + "/"):
             continue
         result.append({
-            "source": SOURCE,
+            "source": source or SOURCE,
             "title": entry["title"]["$t"],
             "url": link,
             "date": entry["published"]["$t"][:10]

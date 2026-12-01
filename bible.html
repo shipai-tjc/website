@@ -160,8 +160,46 @@ function searchReference(q){const t=q.replace(/\s+/g,'').replace(/第/g,'').repl
 async function searchAll(){const q=el('search').value.trim();const box=el('search-results');box.replaceChildren();if(!q){box.hidden=true;return}box.hidden=false;const ref=searchReference(q);if(ref){const b=document.createElement('button');b.className='search-hit';b.textContent=books[ref.i][0]+' 第 '+ref.ch+' 章 →';b.onclick=()=>openBook(ref.i,ref.ch);box.append(b)}const archive=await loadArchive();if(q!==el('search').value.trim())return;if(!archive)return;const hits=archive.filter(p=>p.title.includes(q)).slice(0,35);if(hits.length){const heading=document.createElement('h3');heading.className='result-title';heading.textContent='文章標題搜尋結果'+(hits.length===35?'（顯示前 35 筆）':'');box.append(heading);for(const p of hits){const a=document.createElement('a');a.className='article-card';a.href=p.url;a.target='_blank';a.rel='noopener noreferrer';const src=document.createElement('span');src.className='source';src.textContent=p.source==='石牌・天母每日讀經心得'?'真耶穌教會石牌天母每日讀經心得':p.source;const title=document.createElement('strong');title.className='article-title';title.textContent=p.title;const date=document.createElement('span');date.className='date';date.textContent=p.date||'';a.append(src,title,date);box.append(a)}}if(!box.children.length){const p=document.createElement('p');p.className='muted';p.textContent='沒有符合的章節或文章標題';box.append(p)}}
 function restoreLink(){const params=new URLSearchParams(location.search),hash=new URLSearchParams(location.hash.slice(1)),id=params.get('book')||hash.get('book'),raw=params.get('chapter')||hash.get('chapter')||(params.get('book')||'').match(/chapter=(\d+)/)?.[1],n=Number(raw);const i=books.findIndex(b=>b[2]===id);if(i>=0&&Number.isInteger(n)&&n>=1&&n<=books[i][3]){openBook(i,n,false);requestAnimationFrame(()=>{el('detail').scrollIntoView({block:'start'});setTimeout(()=>el('entry').scrollIntoView({block:'start'}),300)})}}
 const sources=[{name:'石牌・天母每日讀經心得',base:'https://tjcshipaiandtianmu.blogspot.com'},{name:'如鷹展翅',base:'https://isaiahkao.blogspot.com'},{name:'牧養主的羊',base:'https://prping.blogspot.com'}];
-const cache={};let archivePromise=null;
-function loadArchive(){if(!archivePromise)archivePromise=fetch('data/bible-posts.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('index pending');return r.json()}).then(data=>(data.posts||[]).map(p=>({...p,match:identify(p.title)}))).catch(()=>null);return archivePromise}
+const cache={};
+let archivePromise=null, archiveLoadedAt=0;
+const archiveRefreshMs=5*60*1000;
+
+async function readIndex(path){
+  try {
+    const response=await fetch(path,{cache:'no-store'});
+    if(!response.ok)return null;
+    const {posts}=await response.json();
+    return Array.isArray(posts) && posts.length ? posts : null;
+  } catch { return null; }
+}
+
+async function readArticles(){
+  const [archive,recent]=await Promise.all([
+    readIndex('data/bible-posts.json'),readIndex('data/bible-recent.json')
+  ]);
+  let history=archive;
+  if(!history){
+    const feeds=await Promise.all(sources.map(async source=>
+      (await loadSource(source)).map(post=>({...post,source:source.name}))
+    ));
+    history=feeds.flat();
+  }
+  const byUrl=new Map();
+  for(const post of [...history,...(recent||[])]){
+    const previous=byUrl.get(post.url);
+    if(!previous || post.date>previous.date)byUrl.set(post.url,post);
+  }
+  return Array.from(byUrl.values(),post=>({...post,match:identify(post.title)}))
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+}
+
+function loadArchive(){
+  if(!archivePromise || Date.now()-archiveLoadedAt>=archiveRefreshMs){
+    archiveLoadedAt=Date.now();
+    archivePromise=readArticles();
+  }
+  return archivePromise;
+}
 const cn={'〇':0,'零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'百':100,'廿':20,'卅':30,'兩':2};
 function numberOf(s){if(/^[零〇一二三四五六七八九]+$/.test(s))return Number([...s].map(c=>({'零':0,'〇':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9})[c]).join(''));if(/^\d+$/.test(s))return Number(s);const digits={'零':0,'〇':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'壹':1,'貳':2,'參':3,'肆':4,'伍':5,'陸':6,'柒':7,'捌':8,'玖':9};let total=0,part=0;for(const c of s){if(c==='百'||c==='佰'){total+=(part||1)*100;part=0}else if(c==='十'||c==='拾'){total+=(part||1)*10;part=0}else if(c==='廿'){total+=20;part=0}else if(c==='卅'){total+=30;part=0}else if(c in digits){part=digits[c]}else return NaN}return total+part}
 const aliases=[['創','創世記'],['出','出埃及記'],['利','利未記'],['民','民數記'],['申','申命記'],['書','約書亞記'],['士','士師記'],['得','路得記'],['撒上','撒母耳記上'],['撒下','撒母耳記下'],['王上','列王紀上'],['王下','列王紀下'],['代上','歷代志上'],['代下','歷代志下'],['拉','以斯拉記'],['尼','尼希米記'],['斯','以斯帖記'],['伯','約伯記'],['詩','詩篇'],['箴','箴言'],['傳','傳道書'],['歌','雅歌'],['賽','以賽亞書'],['耶','耶利米書'],['哀','耶利米哀歌'],['結','以西結書'],['但','但以理書'],['何','何西阿書'],['珥','約珥書'],['摩','阿摩司書'],['俄','俄巴底亞書'],['拿','約拿書'],['彌','彌迦書'],['鴻','那鴻書'],['哈','哈巴谷書'],['番','西番雅書'],['該','哈該書'],['亞','撒迦利亞書'],['瑪','瑪拉基書'],['太','馬太福音'],['可','馬可福音'],['路','路加福音'],['約','約翰福音'],['徒','使徒行傳'],['羅','羅馬書'],['林前','哥林多前書'],['林後','哥林多後書'],['加','加拉太書'],['弗','以弗所書'],['腓','腓立比書'],['西','歌羅西書'],['帖前','帖撒羅尼迦前書'],['帖後','帖撒羅尼迦後書'],['提前','提摩太前書'],['提後','提摩太後書'],['多','提多書'],['門','腓利門書'],['來','希伯來書'],['雅','雅各書'],['彼前','彼得前書'],['彼後','彼得後書'],['約一','約翰一書'],['約二','約翰二書'],['約三','約翰三書'],['猶','猶大書'],['啟','啟示錄']];
@@ -183,12 +221,11 @@ function loadSource(source){if(cache[source.base])return cache[source.base];cach
 async function renderMatches(){
   const i=selected,ch=chapter,entry=el('entry');
   const archive=await loadArchive();
-  const results=archive?sources.map(s=>archive.filter(p=>p.source===s.name)):await Promise.all(sources.map(loadSource));
   if(i!==selected||ch!==chapter)return;
   entry.replaceChildren();
   const title=document.createElement('h3');
   title.textContent=books[i][0]+' 第 '+ch+' 章';
-  const hits=results.flatMap(posts=>posts.filter(p=>p.match&&p.match.i===i&&p.match.ch===ch));
+  const hits=archive.filter(p=>p.match&&p.match.i===i&&p.match.ch===ch);
   hits.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(a.title||'').localeCompare(b.title||''));
   for(const post of hits){
     const link=document.createElement('a');
@@ -220,6 +257,11 @@ async function renderMatches(){
 }
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA offline cache unavailable',error)));
 restoreLink();
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||Date.now()-archiveLoadedAt<archiveRefreshMs)return;
+  if(selected>=0)renderMatches();
+  if(el('search').value.trim())searchAll();
+});
 window.addEventListener('popstate',restoreLink);window.addEventListener('hashchange',restoreLink);
 // Restore the complete book grid if an embedded browser restores a stale/empty DOM.
 function ensureBookGrid(){

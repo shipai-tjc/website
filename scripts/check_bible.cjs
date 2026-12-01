@@ -20,10 +20,22 @@ async function verifyRendering(){
  const pair=shipai.find(p=>p.match&&other.some(q=>q.match&&q.match.i===p.match.i&&q.match.ch===p.match.ch));
  assert.ok(pair,'real chapter shared by both sources');
  context.fixture=[...shipai,...other];context.testBook=pair.match.i;context.testChapter=pair.match.ch;
- vm.runInContext('archivePromise=Promise.resolve(fixture);selected=testBook;chapter=testChapter',context);
+ const recentPost={...pair,title:pair.title+' ',date:'2099-01-01',url:pair.url+'?recent-test'};
+ context.fetch=async path=>({ok:true,json:async()=>({
+   posts:path==='data/bible-recent.json'?[recentPost,pair]:context.fixture
+ })});
+ vm.runInContext('selected=testBook;chapter=testChapter',context);
  await vm.runInContext('renderMatches()',context);
  for(const source of ['真耶穌教會石牌天母每日讀經心得','如鷹展翅'])assert.ok(elements.entry.children.some(e=>e.children?.some(child=>child.textContent===source)),source);
  assert.ok(elements.entry.children.filter(e=>e.href).length>=2);
+ assert.equal(elements.entry.children.filter(e=>e.href===pair.url).length,1,'deduplicate archive and morning feed');
+ assert.ok(elements.entry.children.some(e=>e.href===recentPost.url),'morning article visible with stale archive');
+ elements.search.value=pair.title.trim();
+ await vm.runInContext('searchAll()',context);
+ assert.ok(elements['search-results'].children.some(e=>e.href===recentPost.url),'morning article searchable');
+ context.fetch=async path=>({ok:path.endsWith('bible-posts.json'),json:async()=>({posts:context.fixture})});
+ const archiveOnly=await vm.runInContext('readArticles()',context);
+ assert.ok(archiveOnly.some(e=>e.url===pair.url),'archive remains usable without the morning feed');
  process.stdout.write(JSON.stringify(review));
 }
 verifyRendering().catch(e=>{console.error(e);process.exitCode=1});

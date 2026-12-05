@@ -1,4 +1,4 @@
-import { configured, rpc, setPassword, signIn, signOut, uploadPhoto } from '../assets/shipai-cms-api.js';
+import { analyticsEnabled, configured, rpc, setPassword, signIn, signOut, uploadPhoto } from '../assets/shipai-cms-api.js?v=2';
 import { baseline, pagePaths, safeUrl } from '../assets/shipai-cms-content.js';
 
 const $ = id => document.getElementById(id);
@@ -290,7 +290,7 @@ function statsTable(title, column, values) {
 async function showStats(current) {
   $('view-total').textContent = '';
   $('view-tables').replaceChildren();
-  if (!window.SHIPAI_CMS.analytics) {
+  if (!analyticsEnabled) {
     if (current === generation) $('view-total').textContent = '瀏覽統計尚未啟用。';
     return;
   }

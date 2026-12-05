@@ -7,7 +7,7 @@
 1. 使用教會持有的 Supabase 帳號與專案。依照檔名順序在該專案套用 `supabase/migrations/` 內的遷移。
 2. 在 Authentication 的 URL Configuration 設定 Site URL 及允許的回呼網址為 `https://shipai.tjchurch.org.tw/admin/`。關閉公開註冊。啟用並測試實際寄送邀請與重設密碼的郵件服務。邀請／復原連結須重新導向管理頁，以帶有 `type=invite` 或 `type=recovery` 的登入回呼開啟密碼設定。
 3. 由教會管理者使用 Supabase Auth 發出邀請。建立使用者後，依 UUID 新增 CMS 角色。使用者需點開邀請連結並設定密碼。請勿在 GitHub 或聊天提供密碼。
-4. 在 `assets/shipai-cms-api.js` 設定教會專案 URL 和公開 API 金鑰（`sb_publishable_…`）。先在預覽部署驗證登入、草稿、審核及公開頁呈現，再部署至官網。正式測試帳號完成驗證後停用。
+4. 在 `assets/shipai-cms-connection.js` 設定教會專案 URL 和公開 API 金鑰（`sb_publishable_…`）。先在預覽部署驗證登入、草稿、審核及公開頁呈現，再部署至官網。正式測試帳號完成驗證後停用。
 5. 瀏覽統計在 `analytics: true` 後開始，資料依台灣日期彙總頁面及來源類別。統計不含啟用前流量，也不等於訪客人數。網站不傳姓名、Cookie ID、查詢參數、文章網址或完整來源網址至統計函式。託管服務仍可能有一般連線紀錄。
 
 新增管理者時，使用 Supabase Auth 顯示的 UUID 與電子郵件：

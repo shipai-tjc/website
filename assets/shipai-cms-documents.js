@@ -1,4 +1,4 @@
-import { configured, rpc } from './shipai-cms-api.js';
+import { configured, rpc } from './shipai-cms-connection.js';
 
 export const pagePaths = {
   home: 'index.html', news: 'index.html', schedule: 'schedule.html',

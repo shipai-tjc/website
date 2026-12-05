@@ -1,5 +1,5 @@
-import { analyticsEnabled, configured, rpc, setPassword, signIn, signOut, uploadPhoto } from '../assets/shipai-cms-api.js?v=2';
-import { baseline, pagePaths, safeUrl } from '../assets/shipai-cms-content.js';
+import { analyticsEnabled, configured, rpc, setPassword, signIn, signOut, uploadPhoto } from '../assets/shipai-cms-connection.js';
+import { baseline, pagePaths, safeUrl } from '../assets/shipai-cms-documents.js';
 
 const $ = id => document.getElementById(id);
 const labels = {

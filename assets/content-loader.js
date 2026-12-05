@@ -1,8 +1,4 @@
-async function loadJson(path) {
-  const response = await fetch(path, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`Cannot load ${path}`);
-  return response.json();
-}
+import { baseline, published, safeUrl } from './shipai-cms-content.js';
 
 function escapeHtml(value) {
   return String(value || '')
@@ -44,11 +40,13 @@ function itemMatches(item, query) {
 
 function testimonyArticle(item) {
   const slug = getSlug(item);
-  const image = item.image
-    ? `<figure class="blog-figure"><img loading="lazy" src="${escapeHtml(item.image)}" alt="${escapeHtml(item.imageAlt || item.title)}"></figure>`
+  const imageUrl = safeUrl(item.image);
+  const sourceUrl = safeUrl(item.sourceUrl);
+  const image = imageUrl
+    ? `<figure class="blog-figure"><img loading="lazy" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.imageAlt || item.title)}"></figure>`
     : '';
-  const source = item.sourceUrl
-    ? `<a class="card-link" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener">查看原始來源 →</a>`
+  const source = sourceUrl
+    ? `<a class="card-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener">查看原始來源 →</a>`
     : '';
   return `
     <article class="detail-article" id="${escapeHtml(slug)}" tabindex="-1">
@@ -66,9 +64,15 @@ async function renderNewsList() {
   const target = document.getElementById('news-list');
   if (!target) return;
   try {
-    const data = await loadJson('data/news.json');
+    const override = await published('news');
+    const data = override || await baseline('news');
+    if (override) {
+      const section = document.getElementById('news');
+      section.hidden = !override.visible;
+      if (override.visible) section.style.removeProperty('display');
+    }
     target.innerHTML = data.items.map(item => `
-      <a class="news-item" href="${escapeHtml(item.url)}">
+      <a class="news-item" href="${escapeHtml(safeUrl(item.url) || '#news')}">
         <span class="date">${escapeHtml(item.date)}</span>
         <strong>${escapeHtml(item.title)}</strong>
         <span>${escapeHtml(item.excerpt)}</span>
@@ -85,7 +89,7 @@ async function renderTestimonyBlog() {
   const empty = document.getElementById('testimony-empty');
   const search = document.getElementById('testimony-search');
   try {
-    const data = await loadJson('data/testimonies.json');
+    const data = await published('testimonies') || await baseline('testimonies');
     const directory = document.getElementById('testimony-directory');
     const detail = document.getElementById('testimony-detail');
     target.innerHTML = data.items.map(item => `

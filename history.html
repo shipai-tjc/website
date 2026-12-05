@@ -70,13 +70,7 @@
     <small>© 2026 真耶穌教會石牌教會</small>
   </footer>
   <script src="assets/app.js"></script>
-  <script>
-    fetch('data/history.json').then(response => response.json()).then(data => {
-      document.getElementById('history-title').textContent = data.pageTitle || '教會沿革';
-      document.getElementById('history-intro').textContent = data.intro || '';
-      const paragraphs = String(data.content || '').split(/\n+/).filter(Boolean);
-      document.getElementById('history-content').innerHTML = paragraphs.map(text => '<p>' + text.replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character])) + '</p>').join('');
-    }).catch(() => {});
-  </script>
+<script src="assets/shipai-cms-config.js"></script>
+  <script type="module" src="assets/shipai-cms-site.js"></script>
 </body>
 </html>

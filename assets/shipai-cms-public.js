@@ -1,5 +1,5 @@
-import { analyticsEnabled, configured, rpc } from './shipai-cms-api.js?v=2';
-import { baseline, pagePaths, published, safeUrl } from './shipai-cms-content.js';
+import { analyticsEnabled, configured, rpc } from './shipai-cms-connection.js';
+import { baseline, pagePaths, published, safeUrl } from './shipai-cms-documents.js';
 
 const key = location.pathname.endsWith('/') ? 'home'
   : Object.keys(pagePaths).find(name => location.pathname.endsWith('/' + pagePaths[name]));

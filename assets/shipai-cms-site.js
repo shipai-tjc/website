@@ -1,4 +1,4 @@
-import { configured, rpc } from './shipai-cms-api.js';
+import { analyticsEnabled, configured, rpc } from './shipai-cms-api.js?v=2';
 import { baseline, pagePaths, published, safeUrl } from './shipai-cms-content.js';
 
 const key = location.pathname.endsWith('/') ? 'home'
@@ -86,7 +86,7 @@ function visitSource() {
   return 'referral';
 }
 
-if (key && configured && window.SHIPAI_CMS.analytics && !previewMode
+if (key && configured && analyticsEnabled && !previewMode
     && navigator.doNotTrack !== '1' && navigator.globalPrivacyControl !== true) {
   rpc('record_view', { p_key: key, p_source: visitSource() }).catch(() => {});
 }

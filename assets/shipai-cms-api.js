@@ -1,4 +1,9 @@
-const config = window.SHIPAI_CMS || {};
+const config = Object.freeze({
+  url: 'https://xpepwbtbxotagzdwslhj.supabase.co',
+  publishableKey: 'sb_publishable_wNsMnTTH_ANPsQR6PbNewA_LsYCc-4i',
+  analytics: false
+});
+export const analyticsEnabled = config.analytics;
 const baseUrl = /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url || '') ? config.url : '';
 export const configured = Boolean(baseUrl && /^sb_publishable_/.test(config.publishableKey));
 

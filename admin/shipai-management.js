@@ -1,4 +1,4 @@
-import { analyticsEnabled, configured, rpc, setPassword, signIn, signOut, uploadPhoto } from '../assets/shipai-cms-connection.js';
+import { configured, rpc, setPassword, signIn, signOut, uploadPhoto } from '../assets/shipai-cms-connection.js';
 import { baseline, pagePaths, safeUrl } from '../assets/shipai-cms-documents.js';
 
 const $ = id => document.getElementById(id);
@@ -55,7 +55,7 @@ function field(model, key, label, kind = 'text') {
   return wrapper;
 }
 
-function list(model, key, title, definition, initial = {}) {
+function list(model, key, title, definition, initial = {}, extraFields) {
   const group = create('div');
   group.className = 'group';
   group.append(create('p', title));
@@ -71,6 +71,7 @@ function list(model, key, title, definition, initial = {}) {
       const fields = create('div');
       fields.className = 'entry-fields';
       for (const [name, label, kind] of definition) fields.append(field(item, name, label, kind));
+      if (extraFields) fields.append(extraFields(item));
       fields.addEventListener('input', () => { summary.textContent = item[titleKey] || '新增項目'; });
       const buttons = create('div');
       buttons.className = 'actions';
@@ -107,7 +108,7 @@ function list(model, key, title, definition, initial = {}) {
   return group;
 }
 
-function photoControls(model) {
+function photoControls(model, homepage = true) {
   const group = create('div');
   const input = create('input');
   const image = create('img');
@@ -121,7 +122,7 @@ function photoControls(model) {
     if (src) image.src = src;
     else image.removeAttribute('src');
   }
-  const uploadLabel = create('label', '上傳首頁照片');
+  const uploadLabel = create('label', homepage ? '上傳首頁照片' : '上傳公告圖片');
   uploadLabel.append(input);
   input.addEventListener('change', async () => {
     const file = input.files[0];
@@ -138,7 +139,7 @@ function photoControls(model) {
   thumbnail();
   group.append(image, uploadLabel, create('p', '僅上傳已確認可公開的照片。上傳後，知道網址的人即可開啟圖片。'),
     field(model, 'imageAlt', '照片替代文字'),
-    action('恢復首頁影片', () => {
+    action(homepage ? '恢復首頁影片' : '移除公告圖片', () => {
       model.image = '';
       dirty = true;
       thumbnail();
@@ -183,8 +184,8 @@ function renderFields() {
       list(model,'fellowship','團契聚會',scheduleWithNote), list(model,'religious-education','宗教教育',scheduleWithNote)],
     contact: () => [field(model,'title','頁面標題'), field(model,'intro','介紹','long'), field(model,'formTitle','表單標題')],
     news: () => [field(model, 'visible', '在首頁顯示最新消息', 'checkbox'), list(model,'items','消息列表',[
-      ['title','標題'], ['date','日期或標籤'], ['excerpt','摘要','long'], ['url','連結']
-    ])],
+      ['title','標題'], ['date','日期或標籤'], ['excerpt','摘要','long'], ['content','公告內文','long'], ['url','連結']
+    ], {}, item => photoControls(item, false))],
     history: () => [field(model,'pageTitle','頁面標題'), field(model,'intro','導言','long'), field(model,'content','沿革內文','long')],
     testimonies: () => [list(model,'items','見證文章',[
       ['title','標題'], ['author','作者'], ['excerpt','搜尋摘要','long'], ['content','內文','long'],
@@ -269,20 +270,23 @@ function renderActions() {
   $('actions').replaceChildren(...buttons);
 }
 
-function statsTable(title, column, values) {
+const number = value => Number(value).toLocaleString('zh-TW');
+const trafficPages = { home: '首頁', schedule: labels.schedule, contact: labels.contact,
+  history: labels.history, testimonies: labels.testimonies, bible: '每日讀經', privacy: '隱私權政策' };
+
+function statsTable(title, headers, values) {
   const table = create('table');
+  table.createCaption().textContent = title;
   const heading = table.createTHead().insertRow();
-  for (const label of [column, '瀏覽次數']) {
+  for (const label of headers) {
     const th = create('th', label);
     th.scope = 'col';
     heading.append(th);
   }
-  table.createCaption().textContent = title;
   const body = table.createTBody();
-  for (const [label, count] of values) {
+  for (const valuesRow of values) {
     const row = body.insertRow();
-    row.insertCell().textContent = label;
-    row.insertCell().textContent = count.toLocaleString('zh-TW');
+    for (const value of valuesRow) row.insertCell().textContent = value;
   }
   return table;
 }
@@ -290,27 +294,20 @@ function statsTable(title, column, values) {
 async function showStats(current) {
   $('view-total').textContent = '';
   $('view-tables').replaceChildren();
-  if (!analyticsEnabled) {
-    if (current === generation) $('view-total').textContent = '瀏覽統計尚未啟用。';
-    return;
-  }
-  const rows = await rpc('stats', { p_days: Number($('days').value) }, token);
+  const report = await rpc('visitor_report', { p_days: Number($('days').value) }, token);
   if (current !== generation) return;
-  const aggregates = { page: new Map(), source: new Map(), day: new Map() };
-  let total = 0;
-  for (const row of rows) {
-    total += Number(row.views);
-    for (const field of Object.keys(aggregates)) {
-      const value = row[field];
-      aggregates[field].set(value, (aggregates[field].get(value) || 0) + Number(row.views));
-    }
-  }
-  const entries = (field, dictionary, byDay = false) => [...aggregates[field]]
-    .sort(byDay ? ([a], [b]) => b.localeCompare(a) : (a, b) => b[1] - a[1])
-    .map(([key, count]) => [dictionary[key] || key, count]);
-  $('view-total').textContent = '總瀏覽次數 ' + total.toLocaleString('zh-TW');
-  $('view-tables').append(statsTable('熱門頁面','頁面',entries('page', { ...labels, bible: '聖經元素表' })),
-    statsTable('流量來源','來源',entries('source',sources)), statsTable('每日瀏覽','日期',entries('day',{},true)));
+  const counts = row => [number(row?.visitors ?? 0), number(row?.views ?? 0)];
+  const page = $('traffic-page').value;
+  const byPage = new Map(report.pages.map(row => [row.page, row]));
+  const channels = page === 'all' ? report.sources : report.page_sources.filter(row => row.page === page);
+  const bySource = new Map(channels.map(row => [row.source, row]));
+  $('view-total').textContent = '全站訪客 ' + number(report.total.visitors) + ' 位，瀏覽 ' + number(report.total.views) + ' 次';
+  $('view-tables').append(
+    statsTable('各分頁瀏覽', ['分頁', '訪客', '瀏覽'], Object.entries(trafficPages)
+      .map(([key, label]) => [label, ...counts(byPage.get(key))])),
+    statsTable('流量來源', ['來源', '訪客', '瀏覽'], Object.entries(sources)
+      .map(([key, label]) => [label, ...counts(bySource.get(key))]))
+  );
 }
 
 async function openSection(key) {
@@ -438,7 +435,8 @@ $('section').addEventListener('change', event => {
   else event.target.value = documentKey;
 });
 $('reload').addEventListener('click', () => { if (mayLeave()) openSection(documentKey); });
-$('days').addEventListener('change', () => openSection('analytics'));
+for (const [key, label] of Object.entries(trafficPages)) $('traffic-page').add(new Option(label, key));
+for (const id of ['days', 'traffic-page']) $(id).addEventListener('change', () => openSection('analytics'));
 $('editor-form').addEventListener('submit', event => event.preventDefault());
 $('preview-refresh').addEventListener('click', refreshPreview);
 for (const mode of ['desktop','mobile']) {

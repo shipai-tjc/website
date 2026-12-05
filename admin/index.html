@@ -8,7 +8,7 @@
   <title>網站管理｜真耶穌教會石牌教會</title>
   <link rel="icon" href="../assets/favicon.svg">
   <link rel="stylesheet" href="cms.css">
-  <script type="module" src="shipai-admin.js"></script>
+  <script type="module" src="shipai-management.js"></script>
 </head>
 <body>
   <header>
@@ -63,7 +63,9 @@
       <section id="analytics" class="panel" hidden>
         <h2>網站瀏覽統計</h2>
         <label>統計期間<select id="days"><option value="7">最近 7 天</option><option value="30">最近 30 天</option></select></label>
+        <label>來源分頁<select id="traffic-page"><option value="all">全站</option></select></label>
         <p id="view-total"></p>
+        <p>訪客以匿名瀏覽器去重。資料依台灣時間統計，自啟用日起累積。</p>
         <div id="view-tables" class="tables"></div>
       </section>
     </section>

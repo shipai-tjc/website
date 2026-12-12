@@ -244,14 +244,14 @@
           toggle.textContent = paused ? '▶' : 'Ⅱ';
           toggle.setAttribute('aria-label', paused ? '播放輪播' : '暫停輪播');
           if (!reader.open && !paused && !document.hidden && !slides.includes(document.activeElement)) {
-            timer = setTimeout(() => move(1), 8000);
+            timer = setTimeout(() => move(1), 5000);
           }
         }
 
         async function move(direction) {
           if (moving) return;
           moving = true;
-          clearTimeout(timer);
+          schedule();
           const from = slides[current];
           current = (current + direction + slides.length) % slides.length;
           const to = slides[current];
@@ -269,7 +269,6 @@
             from.style.visibility = 'hidden';
           }
           moving = false;
-          schedule();
         }
 
         const reader = document.querySelector('.poster-reader');

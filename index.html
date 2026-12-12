@@ -158,11 +158,8 @@
     }
     .poster-reader::backdrop { background: #000d; }
     html:has(.poster-reader[open]), body:has(.poster-reader[open]) { overflow: hidden; }
-    .poster-tools { display: flex; justify-content: center; align-items: center; gap: 12px; }
-    .poster-tools button { color: white; background: transparent; border: none; min-width: 48px; height: 48px; font-size: 18px; cursor: pointer; }
-    .poster-tools button:disabled { opacity: .4; }
-    .poster-view { overflow: auto; max-height: calc(100dvh - 48px); overscroll-behavior: contain; }
-    .poster-view img { display: block; width: 100%; max-width: none; height: auto; margin: auto; }
+    .poster-view { overflow: auto; max-height: 100dvh; cursor: zoom-out; outline: none; overscroll-behavior: contain; }
+    .poster-view img { display: block; width: max(125%, 1440px); max-width: none; height: auto; margin: auto; }
     .event-prev { left: 1%; }
     .event-next { right: 1%; }
     .event-rotator .event-pause { top: auto; transform: none; bottom: 4px; right: calc(1% + 48px); font-size: 16px; }
@@ -231,13 +228,7 @@
       <button class="event-pause" type="button" aria-label="暫停輪播">Ⅱ</button>
     </section>
     <dialog class="poster-reader" aria-label="活動海報放大閱讀">
-      <div class="poster-tools">
-        <button type="button" aria-label="縮小">−</button>
-        <button type="button">適合螢幕</button>
-        <button type="button" aria-label="放大">＋</button>
-        <button type="button" autofocus>關閉 ×</button>
-      </div>
-      <div class="poster-view" tabindex="0" aria-label="可捲動查看海報"><img alt=""></div>
+      <div class="poster-view" tabindex="0" autofocus aria-label="滑動查看海報，輕點或按 Esc 關閉"><img alt=""></div>
     </dialog>
     <script>
       (() => {
@@ -284,18 +275,6 @@
         const reader = document.querySelector('.poster-reader');
         const view = reader.querySelector('.poster-view');
         const poster = view.querySelector('img');
-        const [minus, fit, plus, close] = reader.querySelectorAll('button');
-        let scale;
-        function zoom(value) {
-          const x = (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth;
-          const y = (view.scrollTop + view.clientHeight / 2) / view.scrollHeight;
-          scale = Math.min(10, Math.max(1, value));
-          poster.style.width = scale * 100 + '%';
-          minus.disabled = scale === 1;
-          plus.disabled = scale === 10;
-          view.scrollLeft = x * view.scrollWidth - view.clientWidth / 2;
-          view.scrollTop = y * view.scrollHeight - view.clientHeight / 2;
-        }
         slides.forEach(link => link.addEventListener('click', event => {
           event.preventDefault();
           if (moving) return;
@@ -303,16 +282,9 @@
           poster.src = link.href;
           poster.alt = link.querySelector('img').alt.split('，點選')[0];
           reader.showModal();
-          zoom(Math.max(1.25, 1440 / view.clientWidth));
           view.scrollTo(0, 0);
         }));
-        minus.onclick = () => zoom(scale / 1.5);
-        plus.onclick = () => zoom(scale * 1.5);
-        fit.onclick = () => zoom(1);
-        close.onclick = () => reader.close();
-        reader.onclick = event => {
-          if (event.target === reader) reader.close();
-        };
+        reader.onclick = () => reader.close();
         reader.onclose = () => {
           if (slides.includes(document.activeElement)) document.activeElement.blur();
           schedule();

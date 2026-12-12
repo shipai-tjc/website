@@ -1,5 +1,5 @@
 {
-  "checked_utc": "2026-12-12T11:48:25.327359+00:00",
+  "checked_utc": "2026-12-12T16:22:35.947584+00:00",
   "errors": [],
   "complete": true,
   "feed_total": 1924,
@@ -8,9 +8,9 @@
   "source_total_verified": false,
   "sitemap_count": 1923,
   "sitemap_pages": 4,
-  "original_count": 1922,
+  "original_count": 1923,
   "indexed_count": 1923,
-  "added_count": 1,
+  "added_count": 0,
   "missing_count": 0,
   "missing_urls": [],
   "sitemap_only_urls": [],
@@ -524,7 +524,7 @@
     "2026-12": {
       "discovered": 12,
       "imported": 12,
-      "added": 1,
+      "added": 0,
       "missing": 0,
       "failed": 0,
       "missing_urls": []
@@ -569,7 +569,7 @@
     "2026": {
       "discovered": 347,
       "imported": 347,
-      "added": 1,
+      "added": 0,
       "missing": 0,
       "failed": 0
     }

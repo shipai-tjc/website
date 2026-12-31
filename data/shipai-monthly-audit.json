@@ -1,16 +1,16 @@
 {
-  "checked_utc": "2026-12-30T08:54:17.840219+00:00",
+  "checked_utc": "2026-12-31T02:28:30.385263+00:00",
   "errors": [],
   "complete": true,
-  "feed_total": 1942,
-  "verified_public_total": 1941,
+  "feed_total": 1943,
+  "verified_public_total": 1942,
   "declared_total_difference": 1,
   "source_total_verified": false,
-  "sitemap_count": 1941,
+  "sitemap_count": 1942,
   "sitemap_pages": 4,
   "original_count": 1941,
-  "indexed_count": 1941,
-  "added_count": 0,
+  "indexed_count": 1942,
+  "added_count": 1,
   "missing_count": 0,
   "missing_urls": [],
   "sitemap_only_urls": [],
@@ -522,9 +522,9 @@
       "missing_urls": []
     },
     "2026-12": {
-      "discovered": 30,
-      "imported": 30,
-      "added": 0,
+      "discovered": 31,
+      "imported": 31,
+      "added": 1,
       "missing": 0,
       "failed": 0,
       "missing_urls": []
@@ -567,9 +567,9 @@
       "failed": 0
     },
     "2026": {
-      "discovered": 365,
-      "imported": 365,
-      "added": 0,
+      "discovered": 366,
+      "imported": 366,
+      "added": 1,
       "missing": 0,
       "failed": 0
     }
